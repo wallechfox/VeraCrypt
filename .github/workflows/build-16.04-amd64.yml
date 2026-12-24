@@ -82,6 +82,13 @@ jobs:
 
           cd /src/src
 
+          # GCC 5.4's <cpuid.h> has no __get_cpuid_count() (added in GCC 6), so
+          # Crypto/cpu.c fails to link on x86_64; use __cpuid_count() instead.
+          if grep -q '__get_cpuid_count(7, 0' Crypto/cpu.c; then
+            sed -i 's/__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)/__cpuid_count(7, 0, eax, ebx, ecx, edx), 1/' Crypto/cpu.c
+            grep -n '__cpuid_count(7, 0' Crypto/cpu.c
+          fi
+
           # GCC 5.4 (16.04) defaults to gnu++98. VeraCrypt's Makefile only sets -std for
           # GCC <4.8, ==4.8 and >=11, so GCC 5.x would compile wxWidgets 3.2 headers as
           # C++98 and fail. Force C++11 explicitly.
