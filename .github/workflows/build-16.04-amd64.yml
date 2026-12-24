@@ -83,10 +83,11 @@ jobs:
           cd /src/src
 
           # GCC 5.4's <cpuid.h> has no __get_cpuid_count() (added in GCC 6), so
-          # Crypto/cpu.c fails to link on x86_64; use __cpuid_count() instead.
+          # Crypto/cpu.c fails to link on x86_64; add a tiny inline replacement.
           if grep -q '__get_cpuid_count(7, 0' Crypto/cpu.c; then
-            sed -i 's/__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)/__cpuid_count(7, 0, eax, ebx, ecx, edx), 1/' Crypto/cpu.c
-            grep -n '__cpuid_count(7, 0' Crypto/cpu.c
+            sed -i 's|#include <cpuid.h>|#include <cpuid.h>\n#if defined(__GNUC__) \&\& !defined(__clang__)\nstatic int tc_get_cpuid_count(unsigned int l, unsigned int sl, unsigned int *a, unsigned int *b, unsigned int *c, unsigned int *d) { __asm__ __volatile__("cpuid" : "=a"(*a), "=b"(*b), "=c"(*c), "=d"(*d) : "0"(l), "2"(sl)); return 1; }\n#endif|' Crypto/cpu.c
+            sed -i 's|__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)|tc_get_cpuid_count(7, 0, \&eax, \&ebx, \&ecx, \&edx)|' Crypto/cpu.c
+            grep -n 'tc_get_cpuid_count' Crypto/cpu.c
           fi
 
           # GCC 5.4 (16.04) defaults to gnu++98. VeraCrypt's Makefile only sets -std for
