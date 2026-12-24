@@ -59,7 +59,6 @@ jobs:
 
           export DEBIAN_FRONTEND=noninteractive
           echo "Container: $(uname -m) $(. /etc/os-release; echo "$PRETTY_NAME")"
-          gcc --version | head -1
 
           STAGE=/src/.ci-stage
           rm -rf "$STAGE"
